@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taskenture">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Taskenture</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #1a1a24;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #7c6cfc;
+  --accent2: #fc6cb4;
+  --accent3: #6cfcb8;
+  --text: #f0eeff;
+  --text2: rgba(240,238,255,0.55);
+  --text3: rgba(240,238,255,0.25);
+  --danger: #fc6c6c;
+  --warning: #fcbe6c;
+  --success: #6cfcb8;
+  --urgent-glow: rgba(252,108,108,0.3);
+  --high-glow: rgba(252,190,108,0.25);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+body{display:flex;flex-direction:column;max-width:430px;margin:0 auto;position:relative}
+
+/* Ambient background */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ambient::before{content:'';position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(124,108,252,0.15) 0%,transparent 70%);top:-80px;right:-60px;border-radius:50%}
+.ambient::after{content:'';position:absolute;width:250px;height:250px;background:radial-gradient(circle,rgba(108,252,184,0.08) 0%,transparent 70%);bottom:100px;left:-80px;border-radius:50%}
+
+/* Header */
+.header{padding:60px 24px 20px;position:relative;z-index:1;flex-shrink:0}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.app-name{font-size:26px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,var(--text) 0%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.clock-badge{font-family:var(--mono);font-size:13px;color:var(--text2);background:var(--surface2);border:1px solid var(--border2);padding:5px 12px;border-radius:20px;letter-spacing:1px}
+.header-sub{font-size:13px;color:var(--text3);font-weight:400}
+
+/* Tabs */
+.tabs{display:flex;padding:0 24px 16px;gap:6px;position:relative;z-index:1;flex-shrink:0}
+.tab{flex:1;padding:9px 4px;text-align:center;font-size:12px;font-weight:600;letter-spacing:0.5px;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text3);background:transparent;cursor:pointer;transition:all 0.2s;text-transform:uppercase}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 20px rgba(124,108,252,0.4)}
+
+/* Scrollable content */
+.content{flex:1;overflow-y:auto;padding:0 24px 100px;position:relative;z-index:1;-webkit-overflow-scrolling:touch}
+.content::-webkit-scrollbar{display:none}
+.section{display:none}
+.section.active{display:block}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+
+/* Reminder cards */
+.r-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;position:relative;overflow:hidden;transition:border-color 0.2s}
+.r-card.priority-urgent{border-color:rgba(252,108,108,0.4);box-shadow:0 0 20px var(--urgent-glow)}
+.r-card.priority-high{border-color:rgba(252,190,108,0.35);box-shadow:0 0 16px var(--high-glow)}
+.r-card.inactive{opacity:0.45}
+.r-card-accent{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.r-card.priority-urgent .r-card-accent{background:var(--danger)}
+.r-card.priority-high .r-card-accent{background:var(--warning)}
+.r-card.priority-normal .r-card-accent{background:var(--accent)}
+.r-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.r-name{font-size:16px;font-weight:700;color:var(--text);line-height:1.2}
+.r-actions{display:flex;gap:2px;flex-shrink:0}
+.icon-btn{background:transparent;border:none;color:var(--text3);cursor:pointer;padding:6px;border-radius:8px;font-size:18px;line-height:1;transition:all 0.15s}
+.icon-btn:hover{color:var(--text);background:var(--surface2)}
+.r-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--border2);color:var(--text2)}
+.chip-time{background:rgba(124,108,252,0.12);border-color:rgba(124,108,252,0.3);color:var(--accent)}
+.chip-urgent{background:rgba(252,108,108,0.12);border-color:rgba(252,108,108,0.3);color:var(--danger)}
+.chip-high{background:rgba(252,190,108,0.12);border-color:rgba(252,190,108,0.3);color:var(--warning)}
+.r-note{font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5;font-family:var(--mono)}
+
+/* Form */
+.field{margin-bottom:16px}
+.field label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:8px}
+input[type=text],input[type=time],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:15px;padding:12px 14px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;appearance:none}
+input[type=text]:focus,input[type=time]:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=time]{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:2px;text-align:center;padding:16px}
+select option{background:var(--surface2)}
+textarea{resize:vertical;min-height:72px;font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Sliders */
+.slider-group{margin-bottom:16px}
+.slider-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.slider-label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+.slider-val{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:var(--border2);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(124,108,252,0.5);cursor:pointer}
+
+/* Sound grid */
+.sound-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sound-opt{padding:12px 8px;border:1px solid var(--border2);border-radius:var(--radius-sm);text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)}
+.sound-opt .sicon{font-size:20px;display:block;margin-bottom:4px}
+.sound-opt .sname{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:0.5px}
+.sound-opt.selected{border-color:var(--accent);background:rgba(124,108,252,0.15);box-shadow:0 0 12px rgba(124,108,252,0.2)}
+.sound-opt.selected .sname{color:var(--accent)}
+
+/* Day pills */
+.day-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.day-pill{padding:6px 10px;border:1px solid var(--border2);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text3);background:transparent;transition:all 0.15s;letter-spacing:0.3px}
+.day-pill.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Buttons */
+.btn-row{display:flex;gap:10px;margin-top:20px}
+.btn{padding:12px 20px;border-radius:var(--radius-sm);border:1px solid var(--border2);color:var(--text2);background:var(--surface2);cursor:pointer;font-family:var(--font);font-size:14px;font-weight:600;transition:all 0.2s;flex:1;letter-spacing:0.3px}
+.btn:hover{border-color:var(--border2);color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 20px rgba(124,108,252,0.3)}
+.btn-primary:hover{box-shadow:0 0 30px rgba(124,108,252,0.5)}
+.btn-danger{color:var(--danger);border-color:rgba(252,108,108,0.3)}
+.btn-sm{padding:8px 16px;font-size:12px;flex:none}
+
+/* Empty state */
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.empty-icon{font-size:48px;display:block;margin-bottom:12px;filter:grayscale(0.5)}
+.empty-text{font-size:14px;line-height:1.6}
+
+/* Stats bar */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:800;color:var(--accent);font-family:var(--mono)}
+.stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+
+/* Alarm overlay */
+.alarm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:999;padding:24px;backdrop-filter:blur(8px)}
+.alarm-overlay.active{display:flex}
+.alarm-box{background:var(--surface);border:1px solid var(--border2);border-radius:24px;padding:32px 28px;text-align:center;width:100%;max-width:360px;position:relative;overflow:hidden}
+.alarm-box::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(124,108,252,0.15),transparent 60%);pointer-events:none}
+.alarm-ring{font-size:56px;display:block;margin-bottom:16px;animation:ring 0.5s infinite alternate}
+@keyframes ring{from{transform:rotate(-15deg) scale(1)}to{transform:rotate(15deg) scale(1.1)}}
+.alarm-time{font-family:var(--mono);font-size:14px;color:var(--accent);letter-spacing:2px;margin-bottom:8px}
+.alarm-name{font-size:22px;font-weight:800;color:var(--text);margin-bottom:6px}
+.alarm-note{font-size:13px;color:var(--text2);margin-bottom:24px;font-family:var(--mono)}
+.alarm-priority{display:inline-block;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:20px}
+.alarm-btn-row{display:flex;gap:10px}
+
+/* Snooze bar */
+.snooze-bar{display:none;background:rgba(252,190,108,0.1);border:1px solid rgba(252,190,108,0.25);border-radius:var(--radius-sm);padding:10px 16px;margin:0 24px 12px;flex-direction:column;gap:6px;position:relative;z-index:1;flex-shrink:0}
+.snooze-bar.active{display:flex}
+.snooze-top{display:flex;justify-content:space-between;align-items:center}
+.snooze-text{font-size:13px;color:var(--warning);font-family:var(--mono)}
+.snooze-progress{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.snooze-fill{height:100%;background:var(--warning);border-radius:2px;transition:width 1s linear}
+
+/* Section header */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+
+/* Settings */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-info .s-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
+.setting-info .s-sub{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.toggle{width:44px;height:26px;background:var(--border2);border-radius:13px;position:relative;cursor:pointer;transition:background 0.2s;border:none;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+.toggle.on::after{transform:translateX(18px)}
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+
+<div class="header">
+  <div class="header-top">
+    <span class="app-name">Taskenture</span>
+    <span class="clock-badge" id="clock">--:--:--</span>
+  </div>
+  <div class="header-sub" id="date-sub">Loading...</div>
+</div>
+
+<div class="snooze-bar" id="snoozeBar">
+  <div class="snooze-top">
+    <span class="snooze-text">⏰ Snoozed — rings in <span id="snooze-countdown"></span></span>
+    <button class="icon-btn" onclick="cancelSnooze()" style="color:var(--warning);font-size:14px">✕</button>
+  </div>
+  <div class="snooze-progress"><div class="snooze-fill" id="snoozeFill" style="width:100%"></div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('home',this)">Home</button>
+  <button class="tab" onclick="switchTab('add',this)">+ Add</button>
+  <button class="tab" onclick="switchTab('settings',this)">Settings</button>
+</div>
+
+<div class="content">
+
+  <!-- HOME -->
+  <div id="tab-home" class="section active">
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-num" id="stat-today">0</div><div class="stat-label">Active</div></div>
+      <div class="stat"><div class="stat-num" id="stat-urgent">0</div><div class="stat-label">Urgent</div></div>
+    </div>
+    <div class="section-header">
+      <span class="section-title">Your reminders</span>
+      <select id="filterSel" onchange="renderList()" style="width:auto;padding:6px 10px;font-size:12px;border-radius:8px">
+        <option value="all">All</option>
+        <option value="urgent">Urgent</option>
+        <option value="high">High</option>
+        <option value="normal">Normal</option>
+        <option value="active">Active only</option>
+      </select>
+    </div>
+    <div id="reminder-list"></div>
+  </div>
+
+  <!-- ADD -->
+  <div id="tab-add" class="section">
+    <div class="card">
+      <div class="field">
+        <label>Task name</label>
+        <input type="text" id="taskName" placeholder="e.g. Take medicine, Call John…">
+      </div>
+      <div class="field">
+        <label>Time</label>
+        <input type="time" id="taskTime">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Priority</label>
+          <select id="taskPriority">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Repeat</label>
+          <select id="taskRepeat" onchange="toggleCustomDays()">
+            <option value="once">Once</option>
+            <option value="daily">Daily</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="weekends">Weekends</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="customDaysField" style="display:none">
+        <label>Choose days</label>
+        <div class="day-pills">
+          <span class="day-pill" data-day="Mon">Mon</span>
+          <span class="day-pill" data-day="Tue">Tue</span>
+          <span class="day-pill" data-day="Wed">Wed</span>
+          <span class="day-pill" data-day="Thu">Thu</span>
+          <span class="day-pill" data-day="Fri">Fri</span>
+          <span class="day-pill" data-day="Sat">Sat</span>
+          <span class="day-pill" data-day="Sun">Sun</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <textarea id="taskNote" placeholder="Any extra details…"></textarea>
+      </div>
+      <div class="field">
+        <label>Alert sound</label>
+        <div class="sound-grid" id="soundPicker">
+          <div class="sound-opt selected" data-sound="beep" onclick="pickSound(this)"><span class="sicon">🔔</span><span class="sname">Beep</span></div>
+          <div class="sound-opt" data-sound="alarm" onclick="pickSound(this)"><span class="sicon">🚨</span><span class="sname">Alarm</span></div>
+          <div class="sound-opt" data-sound="chime" onclick="pickSound(this)"><span class="sicon">🎵</span><span class="sname">Chime</span></div>
+          <div class="sound-opt" data-sound="siren" onclick="pickSound(this)"><span class="sicon">🔊</span><span class="sname">Siren</span></div>
+          <div class="sound-opt" data-sound="ping" onclick="pickSound(this)"><span class="sicon">💫</span><span class="sname">Ping</span></div>
+          <div class="sound-opt" data-sound="buzz" onclick="pickSound(this)"><span class="sicon">⚡</span><span class="sname">Buzz</span></div>
+        </div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">Volume</span><span class="slider-val" id="volVal">80%</span></div>
+        <input type="range" id="volSlider" min="0" max="100" value="80" step="1" oninput="document.getElementById('volVal').textContent=this.value+'%'">
+      </div>
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">Snooze duration</span><span class="slider-val" id="snoozeVal">5 min</span></div>
+        <input type="range" id="snoozeSlider" min="1" max="30" value="5" step="1" oninput="document.getElementById('snoozeVal').textContent=this.value+' min'">
+      </div>
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">Alert rings for</span><span class="slider-val" id="durationVal">30 sec</span></div>
+        <input type="range" id="durationSlider" min="5" max="120" value="30" step="5" oninput="document.getElementById('durationVal').textContent=this.value+' sec'">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-sm" onclick="previewSound()">▶ Preview</button>
+        <button class="btn btn-primary" onclick="addReminder()">Save reminder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="tab-settings" class="section">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:16px">Global defaults</div>
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">Default volume</span><span class="slider-val" id="gVolVal">80%</span></div>
+        <input type="range" id="gVolSlider" min="0" max="100" value="80" step="1" oninput="document.getElementById('gVolVal').textContent=this.value+'%'">
+      </div>
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">Default snooze</span><span class="slider-val" id="gSnoozeVal">5 min</span></div>
+        <input type="range" id="gSnoozeSlider" min="1" max="30" value="5" step="1" oninput="document.getElementById('gSnoozeVal').textContent=this.value+' min'">
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><div class="s-title">Vibration</div><div class="s-sub">Haptic feedback on alarm</div></div>
+        <button class="toggle on" id="vibrateToggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><div class="s-title">Keep screen on</div><div class="s-sub">Prevent sleep during alarm</div></div>
+        <button class="toggle on" id="wakeLockToggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:12px">Install app</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px;font-family:var(--mono)">To install Taskenture on your iPhone: tap the Share button in Safari, then choose "Add to Home Screen".</p>
+      <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px;font-size:12px;color:var(--text3);font-family:var(--mono);line-height:1.7">
+        1. Open in Safari<br>
+        2. Tap the Share icon (□↑)<br>
+        3. Scroll down → "Add to Home Screen"<br>
+        4. Tap Add — done! 🎉
+      </div>
+    </div>
+    <div class="card" style="margin-top:8px;border-color:rgba(252,108,108,0.2)">
+      <div style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--danger);margin-bottom:12px">Danger zone</div>
+      <button class="btn btn-danger" style="width:100%" onclick="clearAll()">🗑 Delete all reminders</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ALARM OVERLAY -->
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-box">
+    <span class="alarm-ring" id="alarmIcon">🔔</span>
+    <div class="alarm-time" id="alarmTime"></div>
+    <div class="alarm-name" id="alarmName">Reminder!</div>
+    <div class="alarm-priority" id="alarmPriority"></div>
+    <div class="alarm-note" id="alarmNote"></div>
+    <div class="alarm-btn-row">
+      <button class="btn" onclick="snoozeAlarm()">💤 Snooze</button>
+      <button class="btn btn-primary" onclick="dismissAlarm()">✓ Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let reminders = [];
+let audioCtx = null;
+let alarmInterval = null;
+let stopAlarmTimeout = null;
+let currentAlarmId = null;
+let snoozeTimer = null;
+let snoozeTotalMs = 0;
+let snoozeStartMs = 0;
+let snoozeCountdownInterval = null;
+let wakeLock = null;
+let firedThisMinute = new Set();
+
+try { reminders = JSON.parse(localStorage.getItem('tsk_v2') || '[]'); } catch(e) { reminders = []; }
+
+function save() { try { localStorage.setItem('tsk_v2', JSON.stringify(reminders)); } catch(e) {} }
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playSound(type, vol) {
+  try {
+    const ctx = getCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    const v = Math.min(1, (vol || 80) / 100);
+    const master = ctx.createGain();
+    master.gain.value = v;
+    master.connect(ctx.destination);
+    const t = ctx.currentTime;
+
+    const sounds = {
+      beep: () => {
+        [0, 0.25, 0.5].forEach(d => {
+          const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 880;
+          o.connect(master); o.start(t + d); o.stop(t + d + 0.12);
+        });
+      },
+      alarm: () => {
+        const o = ctx.createOscillator(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(440, t);
+        o.frequency.linearRampToValueAtTime(880, t + 0.4);
+        o.frequency.linearRampToValueAtTime(440, t + 0.8);
+        o.frequency.linearRampToValueAtTime(880, t + 1.2);
+        o.connect(master); o.start(t); o.stop(t + 1.4);
+      },
+      chime: () => {
+        [523, 659, 784, 1047, 1319].forEach((f, i) => {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(v * 0.7, t + i * 0.14);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.14 + 0.7);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t + i * 0.14); o.stop(t + i * 0.14 + 0.8);
+        });
+      },
+      siren: () => {
+        const o = ctx.createOscillator(); o.type = 'sawtooth';
+        for (let i = 0; i < 5; i++) {
+          o.frequency.linearRampToValueAtTime(1400, t + i * 0.3 + 0.15);
+          o.frequency.linearRampToValueAtTime(300, t + i * 0.3 + 0.3);
+        }
+        o.frequency.setValueAtTime(300, t);
+        o.connect(master); o.start(t); o.stop(t + 1.6);
+      },
+      ping: () => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = 1400;
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 1.1);
+      },
+      buzz: () => {
+        [0, 0.15, 0.3].forEach(d => {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'square'; o.frequency.value = 100;
+          g.gain.setValueAtTime(v, t + d); g.gain.setValueAtTime(0, t + d + 0.1);
+          o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.12);
+        });
+      }
+    };
+    (sounds[type] || sounds.beep)();
+    if (document.getElementById('vibrateToggle').classList.contains('on') && navigator.vibrate) {
+      navigator.vibrate([300, 100, 300, 100, 300]);
+    }
+  } catch(e) {}
+}
+
+function pickSound(el) {
+  document.querySelectorAll('.sound-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  previewSound();
+}
+
+function previewSound() {
+  const sel = document.querySelector('.sound-opt.selected');
+  const vol = parseInt(document.getElementById('volSlider').value);
+  playSound(sel?.dataset.sound || 'beep', vol);
+}
+
+function toggleCustomDays() {
+  const v = document.getElementById('taskRepeat').value;
+  document.getElementById('customDaysField').style.display = v === 'custom' ? 'block' : 'none';
+}
+
+document.querySelectorAll('.day-pill').forEach(p => p.addEventListener('click', function () { this.classList.toggle('sel'); }));
+
+function addReminder() {
+  const name = document.getElementById('taskName').value.trim();
+  const time = document.getElementById('taskTime').value;
+  if (!name) { alert('Please enter a task name.'); return; }
+  if (!time) { alert('Please pick a time.'); return; }
+  const repeat = document.getElementById('taskRepeat').value;
+  const days = repeat === 'custom' ? [...document.querySelectorAll('.day-pill.sel')].map(d => d.dataset.day) : [];
+  const sel = document.querySelector('.sound-opt.selected');
+  const r = {
+    id: Date.now(),
+    name,
+    time,
+    priority: document.getElementById('taskPriority').value,
+    repeat,
+    days,
+    note: document.getElementById('taskNote').value.trim(),
+    sound: sel?.dataset.sound || 'beep',
+    vol: parseInt(document.getElementById('volSlider').value),
+    snooze: parseInt(document.getElementById('snoozeSlider').value),
+    duration: parseInt(document.getElementById('durationSlider').value),
+    active: true,
+    created: Date.now()
+  };
+  reminders.unshift(r);
+  save();
+  renderList();
+  updateStats();
+  document.getElementById('taskName').value = '';
+  document.getElementById('taskTime').value = '';
+  document.getElementById('taskNote').value = '';
+  switchTab('home', document.querySelectorAll('.tab')[0]);
+}
+
+function renderList() {
+  const filter = document.getElementById('filterSel').value;
+  let list = [...reminders];
+  if (filter === 'active') list = list.filter(r => r.active);
+  else if (['urgent','high','normal'].includes(filter)) list = list.filter(r => r.priority === filter);
+  list.sort((a, b) => a.time.localeCompare(b.time));
+  const el = document.getElementById('reminder-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><span class="empty-icon">🌙</span><div class="empty-text">No reminders here yet.<br>Tap "+ Add" to create one.</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(r => {
+    const repeatLabel = { once: 'Once', daily: 'Daily', weekdays: 'Weekdays', weekends: 'Weekends', custom: r.days.join(' ') || 'Custom' }[r.repeat] || r.repeat;
+    const pChip = r.priority !== 'normal' ? `<span class="chip chip-${r.priority}">${r.priority.toUpperCase()}</span>` : '';
+    return `<div class="r-card priority-${r.priority} ${r.active ? '' : 'inactive'}">
+      <div class="r-card-accent"></div>
+      <div class="r-top">
+        <div class="r-name">${r.name}</div>
+        <div class="r-actions">
+          <button class="icon-btn" onclick="testAlarm(${r.id})" title="Test alarm">▶</button>
+          <button class="icon-btn" onclick="toggleActive(${r.id})" title="${r.active ? 'Pause' : 'Activate'}">${r.active ? '⏸' : '▷'}</button>
+          <button class="icon-btn" onclick="deleteReminder(${r.id})" title="Delete" style="color:var(--danger)">✕</button>
+        </div>
+      </div>
+      <div class="r-meta">
+        <span class="chip chip-time">⏰ ${r.time}</span>
+        <span class="chip">↺ ${repeatLabel}</span>
+        <span class="chip">🔊 ${r.sound}</span>
+        ${pChip}
+      </div>
+      ${r.note ? `<div class="r-note">${r.note}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = reminders.length;
+  document.getElementById('stat-today').textContent = reminders.filter(r => r.active).length;
+  document.getElementById('stat-urgent').textContent = reminders.filter(r => r.priority === 'urgent' && r.active).length;
+}
+
+function toggleActive(id) { const r = reminders.find(x => x.id === id); if (r) r.active = !r.active; save(); renderList(); updateStats(); }
+function deleteReminder(id) { reminders = reminders.filter(x => x.id !== id); save(); renderList(); updateStats(); }
+function clearAll() { if (confirm('Delete all reminders? This cannot be undone.')) { reminders = []; save(); renderList(); updateStats(); } }
+function testAlarm(id) { const r = reminders.find(x => x.id === id); if (r) fireAlarm(r); }
+
+async function requestWakeLock() {
+  if (document.getElementById('wakeLockToggle').classList.contains('on') && 'wakeLock' in navigator) {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+  }
+}
+
+function fireAlarm(r) {
+  currentAlarmId = r.id;
+  document.getElementById('alarmIcon').textContent = r.priority === 'urgent' ? '🚨' : r.priority === 'high' ? '⚠️' : '🔔';
+  document.getElementById('alarmTime').textContent = r.time;
+  document.getElementById('alarmName').textContent = r.name;
+  document.getElementById('alarmNote').textContent = r.note || '';
+  const pb = document.getElementById('alarmPriority');
+  pb.textContent = r.priority.toUpperCase();
+  pb.style.cssText = r.priority === 'urgent'
+    ? 'background:rgba(252,108,108,0.15);color:var(--danger);border:1px solid rgba(252,108,108,0.3)'
+    : r.priority === 'high'
+    ? 'background:rgba(252,190,108,0.15);color:var(--warning);border:1px solid rgba(252,190,108,0.3)'
+    : 'background:rgba(124,108,252,0.15);color:var(--accent);border:1px solid rgba(124,108,252,0.3)';
+  document.getElementById('alarmOverlay').classList.add('active');
+  requestWakeLock();
+  const interval = r.priority === 'urgent' ? 800 : r.priority === 'high' ? 1000 : 1200;
+  playSound(r.sound, r.vol);
+  alarmInterval = setInterval(() => playSound(r.sound, r.vol), interval);
+  stopAlarmTimeout = setTimeout(() => dismissAlarm(), (r.duration || 30) * 1000);
+}
+
+function dismissAlarm() {
+  document.getElementById('alarmOverlay').classList.remove('active');
+  if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+  if (stopAlarmTimeout) { clearTimeout(stopAlarmTimeout); stopAlarmTimeout = null; }
+  if (wakeLock) { try { wakeLock.release(); } catch(e) {} wakeLock = null; }
+  if (currentAlarmId) {
+    const r = reminders.find(x => x.id === currentAlarmId);
+    if (r && r.repeat === 'once') { r.active = false; save(); renderList(); updateStats(); }
+    currentAlarmId = null;
+  }
+}
+
+function snoozeAlarm() {
+  const r = reminders.find(x => x.id === currentAlarmId);
+  const mins = r ? r.snooze : parseInt(document.getElementById('gSnoozeSlider').value);
+  dismissAlarm();
+  snoozeTotalMs = mins * 60 * 1000;
+  snoozeStartMs = Date.now();
+  const bar = document.getElementById('snoozeBar');
+  bar.classList.add('active');
+  updateSnoozeUI();
+  snoozeCountdownInterval = setInterval(updateSnoozeUI, 1000);
+  snoozeTimer = setTimeout(() => {
+    bar.classList.remove('active');
+    clearInterval(snoozeCountdownInterval);
+    if (r) fireAlarm(r);
+  }, snoozeTotalMs);
+}
+
+function updateSnoozeUI() {
+  const elapsed = Date.now() - snoozeStartMs;
+  const remaining = Math.max(0, snoozeTotalMs - elapsed);
+  const m = Math.floor(remaining / 60000);
+  const s = Math.floor((remaining % 60000) / 1000);
+  document.getElementById('snooze-countdown').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+  document.getElementById('snoozeFill').style.width = `${(remaining / snoozeTotalMs) * 100}%`;
+}
+
+function cancelSnooze() {
+  clearTimeout(snoozeTimer);
+  clearInterval(snoozeCountdownInterval);
+  document.getElementById('snoozeBar').classList.remove('active');
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('date-sub').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function checkReminders() {
+  const now = new Date();
+  if (now.getSeconds() !== 0) return;
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const curTime = `${hh}:${mm}`;
+  const minuteKey = `${curTime}-${now.toDateString()}`;
+  const dayMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const today = dayMap[now.getDay()];
+  const isWeekend = ['Sat', 'Sun'].includes(today);
+  const isWeekday = !isWeekend;
+  reminders.forEach(r => {
+    if (!r.active || r.time !== curTime) return;
+    const key = `${r.id}-${minuteKey}`;
+    if (firedThisMinute.has(key)) return;
+    let shouldFire = false;
+    if (r.repeat === 'once' || r.repeat === 'daily') shouldFire = true;
+    else if (r.repeat === 'weekdays' && isWeekday) shouldFire = true;
+    else if (r.repeat === 'weekends' && isWeekend) shouldFire = true;
+    else if (r.repeat === 'custom' && r.days.includes(today)) shouldFire = true;
+    if (shouldFire) { firedThisMinute.add(key); fireAlarm(r); }
+  });
+  if (firedThisMinute.size > 200) firedThisMinute.clear();
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+setInterval(updateClock, 1000);
+setInterval(checkReminders, 1000);
+updateClock();
+renderList();
+updateStats();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
